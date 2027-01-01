@@ -1,4 +1,4 @@
-// Everything that talks to macOS: raw touches, volume, brightness, key presses, actions.
+// Everything that talks to macOS: raw touches, volume, brightness, media keys.
 import AppKit
 import CoreAudio
 
@@ -163,54 +163,10 @@ enum Brightness {
     }
 }
 
-// MARK: - Posting input
+// MARK: - Media keys
 
 enum Keys {
-    /// Marks events made by this app so its own event tap ignores them.
-    static let marker: Int64 = 0x484F_4C44
-
-    private static func post(_ event: CGEvent?) {
-        guard let event = event else { return }
-        event.setIntegerValueField(.eventSourceUserData, value: marker)
-        event.post(tap: .cghidEventTap)
-    }
-
-    /// The flags are set explicitly, so the held trigger key does not leak into the shortcut.
-    static func press(_ combo: KeyCombo) {
-        let source = CGEventSource(stateID: .privateState)
-        for down in [true, false] {
-            let event = CGEvent(keyboardEventSource: source, virtualKey: combo.code, keyDown: down)
-            var flags = CGEventFlags(rawValue: combo.flags)
-            if (123...126).contains(combo.code) { flags.insert([.maskSecondaryFn, .maskNumericPad]) }
-            event?.flags = flags
-            post(event)
-        }
-    }
-
-    static func press(_ text: String) {
-        if let combo = KeyCombo.parse(text) { press(combo) }
-    }
-
-    static func type(_ text: String) {
-        let source = CGEventSource(stateID: .privateState)
-        for character in text {
-            let units = Array(String(character).utf16)
-            for down in [true, false] {
-                let event = CGEvent(keyboardEventSource: source, virtualKey: 0, keyDown: down)
-                event?.flags = []
-                event?.keyboardSetUnicodeString(stringLength: units.count, unicodeString: units)
-                post(event)
-            }
-        }
-    }
-
-    static func scroll(pixels: Int32) {
-        let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: pixels, wheel2: 0, wheel3: 0)
-        event?.flags = []
-        post(event)
-    }
-
-    enum Media: Int { case volumeUp = 0, volumeDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7, play = 16, next = 17, previous = 18 }
+    enum Media: Int { case volumeUp = 0, volumeDown = 1, brightnessUp = 2, brightnessDown = 3 }
 
     static func media(_ key: Media) {
         for state in [0xA, 0xB] { // key down, key up
@@ -220,104 +176,5 @@ enum Keys {
                 data1: (key.rawValue << 16) | (state << 8), data2: -1)
             event?.cgEvent?.post(tap: .cghidEventTap)
         }
-    }
-}
-
-// MARK: - Actions
-
-@MainActor
-enum ActionRunner {
-    static func run(_ action: PadAction) {
-        let argument = action.argument.trimmingCharacters(in: .whitespacesAndNewlines)
-        switch action.kind {
-        case .none: break
-        case .playPause: Keys.media(.play)
-        case .nextTrack: Keys.media(.next)
-        case .previousTrack: Keys.media(.previous)
-        case .volumeUp: Keys.media(.volumeUp)
-        case .volumeDown: Keys.media(.volumeDown)
-        case .mute: Keys.media(.mute)
-        case .brightnessUp: Keys.media(.brightnessUp)
-        case .brightnessDown: Keys.media(.brightnessDown)
-        case .sleepDisplay: launch("/usr/bin/pmset", ["displaysleepnow"])
-        case .lockScreen: Keys.press("ctrl+cmd+q")
-        case .screenshot: Keys.press("cmd+shift+3")
-        case .screenshotArea: Keys.press("cmd+shift+4")
-        case .screenshotTools: Keys.press("cmd+shift+5")
-        case .missionControl: missionControl([])
-        case .showDesktop: missionControl(["1"])
-        case .appWindows: missionControl(["2"])
-        case .spotlight: Keys.press("cmd+space")
-        case .copy: Keys.press("cmd+c")
-        case .paste: Keys.press("cmd+v")
-        case .cut: Keys.press("cmd+x")
-        case .undo: Keys.press("cmd+z")
-        case .redo: Keys.press("cmd+shift+z")
-        case .selectAll: Keys.press("cmd+a")
-        case .newTab: Keys.press("cmd+t")
-        case .closeTab: Keys.press("cmd+w")
-        case .nextTab: Keys.press("ctrl+tab")
-        case .previousTab: Keys.press("ctrl+shift+tab")
-        case .back: Keys.press("cmd+[")
-        case .forward: Keys.press("cmd+]")
-        case .reload: Keys.press("cmd+r")
-        case .minimize: Keys.press("cmd+m")
-        case .fullScreen: Keys.press("ctrl+cmd+f")
-        case .lastApp: RecentApps.shared.switchToLast()
-        case .open: open(argument)
-        case .shortcutKeys: Keys.press(argument)
-        case .typeText: Keys.type(action.argument)
-        case .runShortcut: if !argument.isEmpty { launch("/usr/bin/shortcuts", ["run", argument]) }
-        }
-    }
-
-    private static func missionControl(_ arguments: [String]) {
-        launch("/System/Applications/Mission Control.app/Contents/MacOS/Mission Control", arguments)
-    }
-
-    private static func open(_ target: String) {
-        guard !target.isEmpty else { return }
-        if target.contains("://") {
-            if let url = URL(string: target) { _ = NSWorkspace.shared.open(url) }
-        } else if target.hasPrefix("/") || target.hasPrefix("~") {
-            _ = NSWorkspace.shared.open(URL(fileURLWithPath: (target as NSString).expandingTildeInPath))
-        } else {
-            launch("/usr/bin/open", ["-a", target])
-        }
-    }
-
-    private static func launch(_ path: String, _ arguments: [String]) {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        do { try process.run() } catch { NSLog("HoldPad could not run %@: %@", path, "\(error)") }
-    }
-}
-
-/// Remembers the app that was in front before the current one.
-@MainActor
-final class RecentApps {
-    static let shared = RecentApps()
-    private var current: NSRunningApplication?
-    private var previous: NSRunningApplication?
-
-    func start() {
-        current = NSWorkspace.shared.frontmostApplication
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { _ in
-            MainActor.assumeIsolated { RecentApps.shared.update() }
-        }
-    }
-
-    private func update() {
-        guard let app = NSWorkspace.shared.frontmostApplication,
-              app.processIdentifier != current?.processIdentifier else { return }
-        previous = current
-        current = app
-    }
-
-    func switchToLast() {
-        guard let url = previous?.bundleURL else { return }
-        _ = NSWorkspace.shared.open(url)
     }
 }

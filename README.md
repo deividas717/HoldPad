@@ -1,6 +1,6 @@
 # HoldPad
 
-Hold a key and your trackpad becomes a control pad. Let go and it is a normal trackpad again.
+Hold a key and the two halves of your trackpad become brightness and volume sliders. Let go and it is a normal trackpad again.
 Free, no account, no network access. Needs macOS 14 or later.
 
 ## Install
@@ -12,19 +12,18 @@ After every rebuild, macOS asks for that permission again.
 
 ## Use
 
-Hold either ⌘ and use one finger:
+Hold either ⌘ and slide one finger up or down:
 
-- Left edge: brightness. Right edge: volume.
-- Top strip: previous, play/pause, next. The button fires when you lift your finger.
-- Middle: draw a circle (Mission Control), a tick (screenshot area) or a Z (undo).
+- Left half: brightness.
+- Right half: volume.
 
-Change everything, add layouts for single apps and teach new shapes from the menu bar icon > Settings.
-Two-finger gestures and ordinary ⌘ shortcuts keep working.
+Change the hold key and other options from the menu bar icon > Settings.
+Sideways pointer moves, clicks, multi-finger gestures and ordinary ⌘ shortcuts keep working.
 
 ## Good to know
 
 - Touches and brightness use private Apple frameworks, so a macOS update could break them.
-- Built-in shortcuts and "Press keys" use US key positions.
+- The app icon is drawn by `make-icon.swift`. To change it, edit that file and run `bash make-icon.sh`.
 - Settings are in ~/Library/Application Support/HoldPad/config.json.
 
 ## Remove
