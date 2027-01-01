@@ -1,5 +1,6 @@
 #!/bin/bash
 # Builds HoldPad, installs it in ~/Applications and opens it.
+# With --package it only makes build/HoldPad.zip, for a release.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -18,7 +19,13 @@ rm -rf build
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
 cp AppIcon.icns "$APP/Contents/Resources/"
 echo "Building…"
-xcrun swiftc -O -swift-version 5 -target "$(uname -m)-apple-macos14.0" Sources/*.swift -o "$APP/Contents/MacOS/HoldPad"
+ARCHS="$(uname -m)"
+if [ "${1:-}" = "--package" ]; then ARCHS="arm64 x86_64"; fi
+for arch in $ARCHS; do
+  xcrun swiftc -O -swift-version 5 -target "$arch-apple-macos14.0" Sources/*.swift -o "build/HoldPad-$arch"
+done
+lipo -create build/HoldPad-* -output "$APP/Contents/MacOS/HoldPad"
+rm build/HoldPad-*
 
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -36,6 +43,12 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP"
+
+if [ "${1:-}" = "--package" ]; then
+  ditto -c -k --keepParent "$APP" build/HoldPad.zip
+  echo "Made build/HoldPad.zip"
+  exit 0
+fi
 
 pkill -x HoldPad 2>/dev/null && sleep 1 || true
 mkdir -p "$HOME/Applications"

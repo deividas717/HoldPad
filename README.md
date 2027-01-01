@@ -30,7 +30,16 @@ Hold either ⌘ and slide one finger up or down an edge of the trackpad.
 
 ## Install
 
-You need macOS 14 or later. HoldPad is built on your own Mac:
+You need macOS 14 or later. HoldPad runs on Apple silicon and Intel Macs.
+
+1. Download **HoldPad.zip** from the [latest release](https://github.com/deividas717/HoldPad/releases/latest) and open it.
+2. Move **HoldPad** to your Applications folder and open it.
+3. macOS blocks it the first time, because the app is not notarized by Apple. Go to **System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+4. Turn on **HoldPad** under **System Settings > Privacy & Security > Accessibility**.
+
+After an update, macOS may need the Accessibility switch turned off and on again.
+
+### Or build it yourself
 
 ```bash
 git clone https://github.com/deividas717/HoldPad.git
@@ -38,9 +47,7 @@ cd HoldPad
 bash build.sh
 ```
 
-This installs HoldPad in `~/Applications` and opens it. If Apple's command line tools are missing, the script offers to install them.
-
-Then turn on **HoldPad** under **System Settings > Privacy & Security > Accessibility**. macOS asks for this again after every rebuild.
+This installs HoldPad in `~/Applications` and opens it, without the first-time block. If Apple's command line tools are missing, the script offers to install them.
 
 ## Settings
 
@@ -66,7 +73,7 @@ Click the menu bar icon and choose **Settings…** to:
 <summary><b>Remove HoldPad</b></summary>
 <br>
 
-Quit HoldPad, then delete `~/Applications/HoldPad.app` and `~/Library/Application Support/HoldPad`.
+Quit HoldPad, then delete the app from your Applications folder (`~/Applications` if you built it yourself) and `~/Library/Application Support/HoldPad`.
 
 </details>
 
