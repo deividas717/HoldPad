@@ -29,3 +29,7 @@ Sideways pointer moves, clicks, multi-finger gestures and ordinary ⌘ shortcuts
 ## Remove
 
 Quit HoldPad, then delete ~/Applications/HoldPad.app and the settings folder above.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
