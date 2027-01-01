@@ -51,12 +51,19 @@ struct Config: Codable, Equatable {
 
 // MARK: - Sliders
 
-/// The left half of the trackpad is brightness, the right half is volume.
+/// Left edge of the trackpad is brightness, right edge is volume.
 enum Slider: CaseIterable {
     case brightness, volume
 
+    /// Width of each slider, as a share of the trackpad's width.
+    static let edgeWidth = 0.12
+
     /// Point is normalised, with (0, 0) at the bottom left of the trackpad.
-    static func at(_ p: Pt) -> Slider { p.x < 0.5 ? .brightness : .volume }
+    static func at(_ p: Pt) -> Slider? {
+        if p.x <= edgeWidth { return .brightness }
+        if p.x >= 1 - edgeWidth { return .volume }
+        return nil
+    }
 
     var title: String { self == .brightness ? "Brightness" : "Volume" }
 
@@ -82,12 +89,12 @@ struct Touch: Equatable {
 enum PadEvent: Equatable {
     case began(Slider)
     case moved(Slider, Double)
-    /// The touch is not a slide: it moves sideways, clicks or uses more fingers.
+    /// The touch is not a slide: it starts away from the edges, moves sideways, clicks or uses more fingers.
     case handedToSystem
     case ended
 }
 
-/// Turns raw finger frames into slider events. One finger moving up or down drives a slider.
+/// Turns raw finger frames into slider events. One finger moving up or down an edge drives a slider.
 struct PadEngine {
     /// `waiting` is a finger that has not moved enough to tell a slide from a click or a pointer move.
     enum State: Equatable { case idle, waiting(Slider), sliding(Slider), system }
@@ -119,9 +126,13 @@ struct PadEngine {
         let p = touches[0].pos
         switch state {
         case .idle:
+            guard let slider = Slider.at(p) else {
+                state = .system
+                return [.handedToSystem]
+            }
             finger = touches[0].id
             start = p
-            state = .waiting(Slider.at(p))
+            state = .waiting(slider)
             return []
         case .waiting(let slider):
             let across = abs(p.x - start.x) * PadEngine.aspect, along = abs(p.y - start.y)

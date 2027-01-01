@@ -59,7 +59,7 @@ final class SettingsWindow {
     private func rebuild() {
         for view in stack.arrangedSubviews { view.removeFromSuperview() }
         general()
-        hint("Hold the key and slide one finger up or down: left half for brightness, right half for volume.")
+        hint("Hold the key and slide one finger along the left edge for brightness or the right edge for volume.")
     }
 
     /// Rebuilding removes the control that is being used, so it waits for the click to finish.

@@ -4,7 +4,7 @@
 
 # HoldPad
 
-**Hold ⌘ and your trackpad becomes two big sliders: brightness and volume.**<br>
+**Hold ⌘ and the edges of your trackpad become brightness and volume sliders.**<br>
 Let go and it is a normal trackpad again.
 
 ![macOS 14+](https://img.shields.io/badge/macOS-14%2B-3B4256)
@@ -17,15 +17,15 @@ Let go and it is a normal trackpad again.
 
 ## How it works
 
-Hold either ⌘ and slide one finger up or down.
+Hold either ⌘ and slide one finger up or down an edge of the trackpad.
 
-| Left half of the trackpad | Right half of the trackpad |
+| Left edge | Right edge |
 | :---: | :---: |
 | ☀️ **Brightness** | 🔊 **Volume** |
 
 - **See the level.** A small pad on screen shows the percentage as you slide.
 - **Feel the level.** Light haptic ticks follow your finger.
-- **Nothing else changes.** ⌘ shortcuts, ⌘-click, sideways pointer moves and multi-finger gestures keep working.
+- **Nothing else changes.** ⌘ shortcuts, ⌘-click, multi-finger gestures and the rest of the trackpad keep working.
 - **Private.** Free, no account, no network access.
 
 ## Install
@@ -55,7 +55,7 @@ Click the menu bar icon and choose **Settings…** to:
 <br>
 
 - Touches and brightness use private Apple frameworks, so a macOS update could break them.
-- While you hold ⌘, moving one finger straight up or down always moves a slider. To move the pointer, start sideways.
+- Each slider is a strip along the edge, 12% of the trackpad's width.
 - Some external displays and audio outputs don't report their level. HoldPad then leaves the percentage out.
 - Settings are in `~/Library/Application Support/HoldPad/config.json`.
 - The app icon is drawn by `make-icon.swift`. To change it, edit that file and run `bash make-icon.sh`.

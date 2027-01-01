@@ -50,7 +50,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         } else if Trackpads.shared.count == 0 {
             line = "No trackpad found"
         } else {
-            line = "Hold \(controller.config.holdKey.title) and slide up or down on the trackpad"
+            line = "Hold \(controller.config.holdKey.title) and slide along a trackpad edge"
         }
         menu.addItem(NSMenuItem(title: line, action: nil, keyEquivalent: ""))
         if !controller.isRunning {
